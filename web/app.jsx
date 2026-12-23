@@ -514,6 +514,49 @@ function Product({ b }) {
     </div>
   );
 }
+function SupplyBanner() {
+  const { local, chainId, block } = ctx();
+  return (
+    <section className="supply-banner" aria-label="Supply chain ledger">
+      <div className="banner-copy">
+        <span className="banner-kicker"><span /> PHARMATRACE LEDGER</span>
+        <h2>Medicine supply intelligence</h2>
+        <p>Follow serialized packs, signed handovers and recall status across your network.</p>
+        <div className="banner-chain"><span /> {local ? 'Local EVM' : chainId === 11155111 ? 'Sepolia network' : 'Chain ' + chainId} <b>·</b> Block #{block}</div>
+      </div>
+      <svg className="banner-graphic" viewBox="0 0 380 190" aria-hidden="true" fill="none">
+        <defs>
+          <linearGradient id="banner-line" x2="1" y2="1">
+            <stop stopColor="#5ef5de" /><stop offset="1" stopColor="#ae9bff" />
+          </linearGradient>
+          <linearGradient id="banner-face" x2="1" y2="1">
+            <stop stopColor="#248ca6" /><stop offset="1" stopColor="#533da3" />
+          </linearGradient>
+          <pattern id="banner-dots" width="17" height="17" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" fill="#b0c6ff" opacity=".3" />
+          </pattern>
+        </defs>
+        <rect width="380" height="190" fill="url(#banner-dots)" />
+        <g stroke="url(#banner-line)" strokeWidth="1.5" opacity=".65">
+          <path d="M19 118L91 76L164 118L237 76L310 118L370 83M91 76L91 35L164 0M164 118L164 161L215 190M237 76L237 35L298 0M310 118L310 161L360 190" />
+          <path d="M19 118L91 161L164 118M237 76L310 35L370 70" opacity=".6" />
+        </g>
+        <g transform="translate(187 18)">
+          <path d="M0 37L63 2L127 37L64 73Z" fill="#73d9dc" stroke="#9beadd" />
+          <path d="M0 37L64 73V145L0 108Z" fill="#185c88" stroke="#78cbd6" />
+          <path d="M64 73L127 37V108L64 145Z" fill="url(#banner-face)" stroke="#a19ceb" />
+          <path d="M11 52L53 76V89L11 65Z" fill="#47d2c0" opacity=".8" />
+          <path d="M83 85L110 70M83 94L109 79M83 103L103 92" stroke="#d7d4ff" strokeWidth="3" strokeLinecap="round" />
+          <path d="M50 28L64 20L78 28L64 36Z" fill="#f0fffb" opacity=".9" />
+        </g>
+        <g fill="#8bf6df">
+          {[[19,118],[91,76],[91,161],[164,118],[237,76],[310,161],[370,83]].map(([x,y]) =>
+            <circle key={x + '-' + y} cx={x} cy={y} r="3.5" />)}
+        </g>
+      </svg>
+    </section>
+  );
+}
 function Overview() {
   const { batches, packs, events, nav, show } = ctx();
   const stats = [
@@ -532,6 +575,7 @@ function Overview() {
   ];
   return (
     <>
+      <SupplyBanner />
       <div className="metrics">
         {stats.map(([title, n, I, page], i) => (
           <button key={title} onClick={() => nav(page)}>
