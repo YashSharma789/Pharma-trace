@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PharmaTrace deployment</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script defer src="/setup.js"></script>
+  </head>
+  <body>
+    <main class="setup">
+      <div class="brand"><img src="/mark.svg" alt="" /> PharmaTrace</div>
+      <section class="panel">
+        <h1>Deploy with a test wallet</h1>
+        <p>
+          Choose the organizer-approved EVM test network in your wallet. This account will
+          administer participant enrollment. Use only test tokens.
+        </p>
+        <label
+          >Expected test network chain ID<input
+            type="number"
+            min="2"
+            id="chain"
+            placeholder="Decimal chain ID"
+        /></label>
+        <button id="connect">Check wallet and network</button>
+        <div id="review" hidden>
+          <h3>Administrator</h3>
+          <code id="account"></code>
+          <p id="network"></p>
+          <label class="check"
+            ><input id="confirm" type="checkbox" /> I verified this is the approved test
+            network.</label
+          >
+          <button class="primary" id="deploy">Deploy contract</button>
+        </div>
+        <p id="status" role="status"></p>
+        <div id="result" hidden>
+          <h3>Deployment settings</h3>
+          <code id="settings"></code>
+          <p>
+            Save the file in the project root or use these values on the host. Set RPC_URL
+            separately on the server.
+          </p>
+          <a class="btn" id="save" download="deployment.json">Download deployment.json</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

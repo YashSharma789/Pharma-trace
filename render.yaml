@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: pharmatrace
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: REQUIRE_NETWORK
+        value: "1"
+      - key: RPC_URL
+        sync: false
+      - key: DEPLOYMENT_JSON
+        sync: false
+      - key: EXPLORER
+        sync: false
