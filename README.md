@@ -6,6 +6,7 @@ See [the launch checklist](docs/LAUNCH.md) for browser-wallet deployment, receip
 
 This is a working hackathon prototype using fictional medicines. The local experience includes five seeded batches, 104 packs, two open shipments, one recall and separate test signers. The embedded EVM executes the same Solidity contract as the network deployment. Every new installation gets new test keys and transaction hashes.
 
+
 ## Start on Windows
 
 1. Clone the repository or extract the downloaded ZIP completely. Open the folder containing this README and package.json.
