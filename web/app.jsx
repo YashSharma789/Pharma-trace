@@ -287,7 +287,7 @@ function App() {
           </p>
         )}
         <div className={tab === 'Overview' ? 'heading spotlight' : 'heading'}>
-          {tab === 'Overview' && <Blister />}
+          {tab === 'Overview' && <PackArt />}
           <div>
             <div className="network">
               <i className={offline ? 'off' : ''} />
@@ -559,61 +559,71 @@ function Product({ b }) {
     </div>
   );
 }
-function Blister() {
+function PackArt() {
+  const { show } = ctx();
+  function tilt(e) {
+    const node = e.currentTarget;
+    const box = node.getBoundingClientRect();
+    node.style.setProperty('--rx', (0.5 - (e.clientY - box.top) / box.height) * 24 + 'deg');
+    node.style.setProperty('--ry', ((e.clientX - box.left) / box.width - 0.5) * 34 + 'deg');
+  }
+  function reset(e) {
+    e.currentTarget.style.removeProperty('--rx');
+    e.currentTarget.style.removeProperty('--ry');
+  }
   return (
-    <svg className="blister" viewBox="0 0 470 254" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="foil" x2="1" y2=".65">
-          {['#929fa7', '#f8fafb', '#b7c2c9', '#fcffff', '#b1bdc4'].map((c, i) => (
-            <stop key={c + i} offset={i / 4} stopColor={c} />
+    <button
+      type="button"
+      className="pack-art"
+      aria-label="Open pack scanner"
+      title="Open pack scanner"
+      onPointerMove={tilt}
+      onPointerLeave={reset}
+      onPointerCancel={reset}
+      onClick={() => show('verify')}
+    >
+      <svg aria-hidden="true" className="art" viewBox="0 0 180 200" fill="none">
+        <defs>
+          <linearGradient id="front" x2="1" y2="1">
+            <stop stopColor="#feffff" />
+            <stop offset="1" stopColor="#a1dfda" />
+          </linearGradient>
+          <linearGradient id="side" x2="0" y2="1">
+            <stop stopColor="#8bcdc7" />
+            <stop offset="1" stopColor="#38988d" />
+          </linearGradient>
+        </defs>
+        <g stroke="#167d95" opacity=".19">
+          {Array.from({ length: 10 }, (_, i) => (
+            <path key={i} d={'M-30 ' + i * 24 + 'l250 -90 M-20 ' + (i * 24 - 90) + 'l250 100'} />
           ))}
-        </linearGradient>
-        <linearGradient id="pill" x2="0" y2="1">
-          {['#008d84', '#5ed6bf', '#009a89', '#00584f', '#037767'].map((c, i) => (
-            <stop key={c} offset={i / 4} stopColor={c} />
-          ))}
-        </linearGradient>
-        <linearGradient id="cap" x2="0" y2="1">
-          <stop stopColor="#dce6ea" />
-          <stop offset=".29" stopColor="white" />
-          <stop offset=".85" stopColor="#a8b4bb" />
-          <stop offset="1" stopColor="#dde5e9" />
-        </linearGradient>
-        <pattern id="grain" width="3" height="3" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r=".8" fill="#586a76" opacity=".36" />
-        </pattern>
-        <g id="dose">
-          <rect
-            x="-5"
-            y="-5"
-            width="75"
-            height="39"
-            rx="19.5"
-            fill="url(#foil)"
-            stroke="#fff"
-            strokeWidth="1"
-          />
-          <rect x="-2" y="-2" width="69" height="34" rx="17" fill="#52636d" />
-          <rect width="65" height="28" rx="14" fill="url(#cap)" />
-          <path d="M34 0H14a14 14 0 0 0 0 28h20Q31 14 34 0" fill="url(#pill)" />
-          <path
-            d="M5 9Q9 3 17 4H51"
-            stroke="white"
-            opacity=".48"
-            strokeLinecap="round"
-            strokeWidth="2"
-          />
         </g>
-      </defs>
-      <g transform="matrix(.96 -.32 .47 .78 40 95)">
-        <rect y="5" width="310" height="174" rx="17" fill="#75858e" />
-        <rect width="310" height="174" rx="17" fill="url(#foil)" stroke="white" />
-        <rect width="310" height="174" rx="17" fill="url(#grain)" />
-        {Array.from({ length: 9 }, (_, i) => (
-          <use key={i} href="#dose" x={25 + (i % 3) * 97} y={21 + Math.floor(i / 3) * 52} />
-        ))}
-      </g>
-    </svg>
+        <g transform="translate(83 100) rotate(14) translate(-83 -100)">
+          <path d="M49 45L109 27L142 42L81 61Z" fill="#edfffa" />
+          <path d="M49 45L81 61V177L49 159Z" fill="url(#side)" />
+          <path d="M81 61L142 42V157L81 177Z" fill="url(#front)" />
+          <path d="M49 71L81 87V96L49 80Z" fill="#08726a" />
+          <path d="M81 87L142 68V77L81 96Z" fill="#14aa94" />
+          <g transform="matrix(1 -.319 0 1 91 106)" fill="#0b5651">
+            <path d="M1 0h38v4H1zM1 8h27v2H1zM1 14h33v2H1z" />
+            {[1, 4, 7, 11, 14, 19, 22, 26, 31, 34, 37].map((x, i) => (
+              <rect key={x} x={x} y="30" width={i % 3 ? 1.2 : 3} height="17" />
+            ))}
+          </g>
+          <path d="M65 104v24 M56 111l18 10" stroke="#e1fff9" strokeWidth="6" />
+        </g>
+        <path
+          d="M30 85V71H44M145 71H159V85M159 139V153H145M44 153H30V139"
+          stroke="#007c80"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <g className="laser">
+          <path d="M18 120H170" stroke="#40ffdf" strokeWidth="8" opacity=".38" />
+          <path d="M18 120H170" stroke="#71ffec" strokeWidth="2" />
+        </g>
+      </svg>
+    </button>
   );
 }
 function Guide() {

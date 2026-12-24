@@ -1024,29 +1024,51 @@ h3,
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 81% 40%, #fafcfc, transparent 44%),
-    linear-gradient(110deg, #e7eeef, #c8d6d9);
+    radial-gradient(ellipse at 81% 40%, #eeffff, transparent 33%),
+    linear-gradient(110deg, #d4f7ef, #b8e1fb 60%, #acbaf2);
   padding: 36px 4%;
   margin: 24px 0 16px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 22px;
-  border-radius: 12px;
+  border-radius: 0;
   min-height: 265px;
 }
-.blister {
+.spotlight button.pack-art {
   position: absolute;
-  width: 43%;
-  height: 93%;
-  right: 2%;
-  top: 4%;
-  z-index: -1;
-  filter: drop-shadow(6px 17px 10px #192d3540);
-  transition: transform 0.45s ease;
+  right: 3%;
+  top: 2%;
+  height: 96%;
+  width: 37%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  perspective: 650px;
 }
-.spotlight:hover .blister {
-  transform: translateY(-4px) rotate(1deg);
+.pack-art .art {
+  height: 100%;
+  width: 100%;
+  filter: drop-shadow(4px 12px 9px #18465935);
+  transition: transform 0.22s ease;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+.pack-art:is(:hover, :focus-visible) .laser {
+  animation: sweep 1.65s ease-in-out infinite alternate;
+}
+@keyframes sweep {
+  from {
+    transform: translateY(-48px);
+  }
+  to {
+    transform: translateY(27px);
+  }
+}
+.pack-art:active .art {
+  scale: 0.96;
+}
+.spotlight button.pack-art:focus-visible {
+  outline-offset: -5px;
 }
 .spotlight h1 {
   font-size: clamp(32px, 4vw, 52px);
@@ -1066,11 +1088,11 @@ h3,
   line-height: 1.55;
   margin-top: 6px;
 }
-.spotlight button:not(.primary) {
+.spotlight button:not(.primary, .pack-art) {
   border-color: transparent;
   background: #ffffffd9;
 }
-.spotlight button:not(.primary):hover {
+.spotlight button:not(.primary, .pack-art):hover {
   background: #fff;
 }
 .metrics,
@@ -1180,7 +1202,7 @@ dialog::backdrop {
   .spotlight > div {
     max-width: 63%;
   }
-  .blister {
+  .pack-art {
     right: 0;
     width: 36%;
   }
@@ -1227,12 +1249,11 @@ dialog::backdrop {
     width: 62%;
     font-size: 12px;
   }
-  .blister {
+  .spotlight button.pack-art {
     width: 39%;
     height: 105px;
     top: 27px;
     right: -2%;
-    filter: drop-shadow(3px 7px 4px #192d3538);
   }
   .spotlight .row {
     width: 100%;
@@ -1267,8 +1288,42 @@ dialog::backdrop {
   * {
     transition: none !important;
   }
-  .spotlight:hover .blister,
+  .pack-art .art,
+  .pack-art .laser,
   .metrics button:hover {
     transform: none;
+  }
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(130deg, #e6f5f4, #f4f8fc 45%, #e8ecfe);
+}
+.metrics button,
+.panel,
+dialog,
+.tile,
+.shipment,
+.heading .row button {
+  border-radius: 0;
+}
+.metrics button,
+.panel {
+  border-color: #d4e1e8;
+}
+.metrics button:hover {
+  border-color: #138c80;
+  background: #f7fffd;
+}
+.primary {
+  background: #103c44;
+}
+nav .on {
+  background: #dcf4ee;
+  color: #005e54;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack-art .laser {
+    animation: none !important;
   }
 }
