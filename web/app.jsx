@@ -208,6 +208,7 @@ function App() {
 
   const vals = {
     ...state,
+    connect,
     actor,
     me,
     org,
@@ -234,7 +235,12 @@ function App() {
           </button>
           <nav>
             {Object.entries(tabs).map(([t, I]) => (
-              <button key={t} className={tab === t ? 'on' : ''} onClick={() => nav(t)}>
+              <button
+                key={t}
+                aria-current={tab === t ? 'page' : undefined}
+                className={tab === t ? 'on' : ''}
+                onClick={() => nav(t)}
+              >
                 <I />
                 {t}
               </button>
@@ -280,15 +286,54 @@ function App() {
             Ledger unavailable. Showing the last snapshot. <button onClick={refresh}>Retry</button>
           </p>
         )}
-        <div className="heading">
+        <div className={tab === 'Overview' ? 'heading spotlight' : 'heading'}>
+          {tab === 'Overview' && <Blister />}
           <div>
             <div className="network">
               <i className={offline ? 'off' : ''} />
-              {local ? 'Local EVM' : 'Chain ' + state.chainId} <span>·</span> Block #{state.block}
+              {local
+                ? 'Local EVM'
+                : state.chainId === 11155111
+                  ? 'Ethereum Sepolia'
+                  : 'Chain ' + state.chainId}{' '}
+              <span>·</span> Block #{state.block}
             </div>
             <h1>{tab === 'Overview' ? 'Supply overview' : tab}</h1>
+            {tab === 'Overview' && (
+              <p className="intro">
+                {[
+                  'Enroll organizations and review their activity.',
+                  'Register a batch to create a QR label for each pack.',
+                  'Receive packs and send shipments to pharmacies.',
+                  'Check incoming packs and confirm delivery.',
+                ][me.role] ||
+                  (actor
+                    ? 'Your wallet is viewing public records. Ask the admin to enroll your address.'
+                    : 'Check a pack’s history, expiry and recall status without a wallet.')}
+              </p>
+            )}
           </div>
           <div className="row">
+            {tab === 'Overview' && (
+              <button
+                className={me.role <= 1 && me.role >= 0 ? '' : 'primary'}
+                onClick={() => show('verify')}
+              >
+                <ScanLine />
+                Scan or enter ID
+              </button>
+            )}
+            {tab === 'Overview' && me.role >= 2 && (
+              <button onClick={() => nav('Transfers')}>
+                View shipments <ArrowRight />
+              </button>
+            )}
+            {tab === 'Overview' && !actor && (
+              <button onClick={connect}>
+                <Wallet />
+                Connect wallet
+              </button>
+            )}
             {tab !== 'Overview' && (
               <button onClick={() => show('verify')}>
                 <ScanLine />
@@ -514,51 +559,124 @@ function Product({ b }) {
     </div>
   );
 }
-function SupplyBanner() {
-  const { local, chainId, block } = ctx();
+function Blister() {
   return (
-    <section className="supply-banner" aria-label="Supply chain ledger">
-      <div className="banner-copy">
-        <span className="banner-kicker"><span /> PHARMATRACE LEDGER</span>
-        <h2>Medicine supply intelligence</h2>
-        <p>Follow serialized packs, signed handovers and recall status across your network.</p>
-        <div className="banner-chain"><span /> {local ? 'Local EVM' : chainId === 11155111 ? 'Sepolia network' : 'Chain ' + chainId} <b>·</b> Block #{block}</div>
+    <svg className="blister" viewBox="0 0 470 254" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="foil" x2="1" y2=".65">
+          {['#929fa7', '#f8fafb', '#b7c2c9', '#fcffff', '#b1bdc4'].map((c, i) => (
+            <stop key={c + i} offset={i / 4} stopColor={c} />
+          ))}
+        </linearGradient>
+        <linearGradient id="pill" x2="0" y2="1">
+          {['#008d84', '#5ed6bf', '#009a89', '#00584f', '#037767'].map((c, i) => (
+            <stop key={c} offset={i / 4} stopColor={c} />
+          ))}
+        </linearGradient>
+        <linearGradient id="cap" x2="0" y2="1">
+          <stop stopColor="#dce6ea" />
+          <stop offset=".29" stopColor="white" />
+          <stop offset=".85" stopColor="#a8b4bb" />
+          <stop offset="1" stopColor="#dde5e9" />
+        </linearGradient>
+        <pattern id="grain" width="3" height="3" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r=".8" fill="#586a76" opacity=".36" />
+        </pattern>
+        <g id="dose">
+          <rect
+            x="-5"
+            y="-5"
+            width="75"
+            height="39"
+            rx="19.5"
+            fill="url(#foil)"
+            stroke="#fff"
+            strokeWidth="1"
+          />
+          <rect x="-2" y="-2" width="69" height="34" rx="17" fill="#52636d" />
+          <rect width="65" height="28" rx="14" fill="url(#cap)" />
+          <path d="M34 0H14a14 14 0 0 0 0 28h20Q31 14 34 0" fill="url(#pill)" />
+          <path
+            d="M5 9Q9 3 17 4H51"
+            stroke="white"
+            opacity=".48"
+            strokeLinecap="round"
+            strokeWidth="2"
+          />
+        </g>
+      </defs>
+      <g transform="matrix(.96 -.32 .47 .78 40 95)">
+        <rect y="5" width="310" height="174" rx="17" fill="#75858e" />
+        <rect width="310" height="174" rx="17" fill="url(#foil)" stroke="white" />
+        <rect width="310" height="174" rx="17" fill="url(#grain)" />
+        {Array.from({ length: 9 }, (_, i) => (
+          <use key={i} href="#dose" x={25 + (i % 3) * 97} y={21 + Math.floor(i / 3) * 52} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+function Guide() {
+  const { me, actor, nav, show, connect, local } = ctx();
+  const [topic, pick] = use(0);
+  const steps = [
+    [
+      'Check a medicine pack',
+      'Scan the QR label or enter the pack ID to see its recorded holder, expiry and recall status. Anyone can check a pack without a wallet.',
+      'Verify pack',
+      () => show('verify'),
+    ],
+    [
+      'Join the supply chain',
+      local
+        ? 'Use the account menu to try each demo role.'
+        : me.role === 0
+          ? 'Check the organization’s wallet address and role before enrolling. Each assignment is permanent.'
+          : 'Ask the registry admin to enroll your public wallet address. Select that account in your wallet and reconnect here.',
+      me.role === 0 ? 'Enroll participant' : local || actor ? 'Switch account' : 'Connect wallet',
+      me.role === 0 ? () => show('enroll') : local || actor ? () => show('account') : connect,
+    ],
+    [
+      'Track a shipment',
+      'The sender offers selected packs. The recipient confirms the serials received before custody changes.',
+      'View transfers',
+      () => nav('Transfers'),
+    ],
+    [
+      'Review recalls',
+      'A manufacturer can recall its own batch. A recall blocks new transfers and pending receipts for the affected packs.',
+      'View recalls',
+      () => nav('Recalls'),
+    ],
+  ];
+  return (
+    <section className="panel guide">
+      <div className="bar">
+        <h2>Quick guide</h2>
+        <small>0{topic + 1} / 04</small>
       </div>
-      <svg className="banner-graphic" viewBox="0 0 380 190" aria-hidden="true" fill="none">
-        <defs>
-          <linearGradient id="banner-line" x2="1" y2="1">
-            <stop stopColor="#5ef5de" /><stop offset="1" stopColor="#ae9bff" />
-          </linearGradient>
-          <linearGradient id="banner-face" x2="1" y2="1">
-            <stop stopColor="#248ca6" /><stop offset="1" stopColor="#533da3" />
-          </linearGradient>
-          <pattern id="banner-dots" width="17" height="17" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1" fill="#b0c6ff" opacity=".3" />
-          </pattern>
-        </defs>
-        <rect width="380" height="190" fill="url(#banner-dots)" />
-        <g stroke="url(#banner-line)" strokeWidth="1.5" opacity=".65">
-          <path d="M19 118L91 76L164 118L237 76L310 118L370 83M91 76L91 35L164 0M164 118L164 161L215 190M237 76L237 35L298 0M310 118L310 161L360 190" />
-          <path d="M19 118L91 161L164 118M237 76L310 35L370 70" opacity=".6" />
-        </g>
-        <g transform="translate(187 18)">
-          <path d="M0 37L63 2L127 37L64 73Z" fill="#73d9dc" stroke="#9beadd" />
-          <path d="M0 37L64 73V145L0 108Z" fill="#185c88" stroke="#78cbd6" />
-          <path d="M64 73L127 37V108L64 145Z" fill="url(#banner-face)" stroke="#a19ceb" />
-          <path d="M11 52L53 76V89L11 65Z" fill="#47d2c0" opacity=".8" />
-          <path d="M83 85L110 70M83 94L109 79M83 103L103 92" stroke="#d7d4ff" strokeWidth="3" strokeLinecap="round" />
-          <path d="M50 28L64 20L78 28L64 36Z" fill="#f0fffb" opacity=".9" />
-        </g>
-        <g fill="#8bf6df">
-          {[[19,118],[91,76],[91,161],[164,118],[237,76],[310,161],[370,83]].map(([x,y]) =>
-            <circle key={x + '-' + y} cx={x} cy={y} r="3.5" />)}
-        </g>
-      </svg>
+      {steps.map(([title, body, label, action], i) => (
+        <div key={title}>
+          <button className="guide-toggle" aria-expanded={topic === i} onClick={() => pick(i)}>
+            {title}
+            <ChevronDown />
+          </button>
+          {topic === i && (
+            <div className="answer">
+              <p>{body}</p>
+              <button className="link" onClick={action}>
+                {label}
+                <ArrowRight />
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
     </section>
   );
 }
 function Overview() {
-  const { batches, packs, events, nav, show } = ctx();
+  const { batches, packs, events, nav, actor } = ctx();
   const stats = [
     ['Total batches', batches.length, Boxes, 'Inventory'],
     ['Serialized packs', packs.length, Package, 'Inventory'],
@@ -575,7 +693,6 @@ function Overview() {
   ];
   return (
     <>
-      <SupplyBanner />
       <div className="metrics">
         {stats.map(([title, n, I, page], i) => (
           <button key={title} onClick={() => nav(page)}>
@@ -598,23 +715,15 @@ function Overview() {
               <h2>Custody distribution</h2>
               <span className="muted">{packs.length} packs</span>
             </div>
-            <Distribution list={packs} />
+            {packs.length ? (
+              <Distribution list={packs} />
+            ) : (
+              <Empty>Pack counts by organization will appear after registration.</Empty>
+            )}
           </section>
         </div>
         <aside className="stack">
-          <div className="hero">
-            <Art />
-            <h2>Verify a pack</h2>
-            <p>
-              Check custody and recall
-              <br />
-              status on the ledger.
-            </p>
-            <button onClick={() => show('verify')}>
-              <ScanLine />
-              Scan or enter ID
-            </button>
-          </div>
+          <Guide key={actor} />
           <section className="panel">
             <div className="bar">
               <h2>Recent activity</h2>
@@ -711,52 +820,13 @@ function Inventory({ compact }) {
             <ChevronRight />
           </button>
         ))}
-        {!list.length && <Empty>No matching batches.</Empty>}
+        {!list.length && (
+          <Empty>
+            {batches.length ? 'No matching batches.' : 'Registered batches will appear here.'}
+          </Empty>
+        )}
       </div>
     </section>
-  );
-}
-function Art() {
-  return (
-    <svg aria-hidden="true" className="art" viewBox="0 0 180 200" fill="none">
-      <defs>
-        <linearGradient id="front" x2="1" y2="1">
-          <stop stopColor="#feffff" />
-          <stop offset="1" stopColor="#a1dfda" />
-        </linearGradient>
-        <linearGradient id="side" x2="0" y2="1">
-          <stop stopColor="#8bcdc7" />
-          <stop offset="1" stopColor="#38988d" />
-        </linearGradient>
-      </defs>
-      <g stroke="#67e4cd" opacity=".19">
-        {Array.from({ length: 10 }, (_, i) => (
-          <path key={i} d={'M-30 ' + i * 24 + 'l250 -90 M-20 ' + (i * 24 - 90) + 'l250 100'} />
-        ))}
-      </g>
-      <g transform="translate(83 100) rotate(14) translate(-83 -100)">
-        <path d="M49 45L109 27L142 42L81 61Z" fill="#edfffa" />
-        <path d="M49 45L81 61V177L49 159Z" fill="url(#side)" />
-        <path d="M81 61L142 42V157L81 177Z" fill="url(#front)" />
-        <path d="M49 71L81 87V96L49 80Z" fill="#08726a" />
-        <path d="M81 87L142 68V77L81 96Z" fill="#14aa94" />
-        <g transform="matrix(1 -.319 0 1 91 106)" fill="#0b5651">
-          <path d="M1 0h38v4H1zM1 8h27v2H1zM1 14h33v2H1z" />
-          {[1, 4, 7, 11, 14, 19, 22, 26, 31, 34, 37].map((x, i) => (
-            <rect key={x} x={x} y="30" width={i % 3 ? 1.2 : 3} height="17" />
-          ))}
-        </g>
-        <path d="M65 104v24 M56 111l18 10" stroke="#e1fff9" strokeWidth="6" />
-      </g>
-      <path
-        d="M30 85V71H44M145 71H159V85M159 139V153H145M44 153H30V139"
-        stroke="#8ffff0"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      <path d="M18 120H170" stroke="#40ffdf" strokeWidth="8" opacity=".38" />
-      <path d="M18 120H170" stroke="#71ffec" strokeWidth="2" />
-    </svg>
   );
 }
 function Events({ list }) {
