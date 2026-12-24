@@ -1327,3 +1327,180 @@ nav .on {
     animation: none !important;
   }
 }
+nav[hidden] {
+  display: none;
+}
+body {
+  background:
+    radial-gradient(ellipse at 0 5%, #c9f4ee, transparent 50%),
+    linear-gradient(120deg, #f5fafa, #e9eeff);
+}
+main {
+  --wash: #aabafa;
+  --glow: #8ae8da;
+}
+main[data-role='0'] {
+  --glow: #b2dcff;
+  --wash: #b6a3ff;
+}
+main[data-role='1'] {
+  --glow: #68edd0;
+  --wash: #8bcfff;
+}
+main[data-role='2'] {
+  --glow: #99dfff;
+  --wash: #8aafff;
+}
+main[data-role='3'] {
+  --glow: #bee8af;
+  --wash: #5be0cc;
+}
+.spotlight {
+  background:
+    radial-gradient(ellipse at 79% 53%, #ffffffa8, transparent 32%),
+    linear-gradient(112deg, #ffffff9c, transparent 72%),
+    linear-gradient(115deg, var(--glow), var(--wash));
+}
+.role-tag {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin: 16px 0 3px;
+  color: #174b58;
+}
+.public-home {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.public-card {
+  padding: 26px;
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  justify-content: start;
+  border-radius: 0;
+  gap: 14px;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.public-card > svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  background: #ccf6eb;
+  color: #006257;
+}
+.public-card:nth-child(2) > svg {
+  background: #d5e9ff;
+  color: #2158a3;
+}
+.public-card:nth-child(3) > svg {
+  background: #e9defe;
+  color: #6233a2;
+}
+.public-card p {
+  font-weight: 450;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.public-card strong {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--green);
+}
+.public-card:hover,
+.metrics button:hover {
+  background: white;
+  box-shadow: 0 8px 20px #18476615;
+}
+.metrics button {
+  border-top: 3px solid #16b999;
+}
+.metrics button:nth-child(2) {
+  border-top-color: #598cef;
+}
+.metrics button:nth-child(3) {
+  border-top-color: #f2ad42;
+}
+.metrics button:nth-child(4) {
+  border-top-color: #f56578;
+}
+.directory {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--stroke);
+}
+.directory .hash {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+.directory code {
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-card:hover {
+    transform: translateY(-3px);
+  }
+  .guide-toggle svg {
+    transition: transform 0.2s;
+  }
+  .panel,
+  .public-home {
+    animation: reveal 0.24s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.4;
+      transform: translateY(4px);
+    }
+  }
+}
+@media (max-width: 1190px) {
+  nav:has(button:nth-child(6)) svg {
+    display: none;
+  }
+}
+@media (max-width: 810px) {
+  .public-home {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .public-card {
+    padding: 18px;
+    gap: 8px;
+  }
+  nav:has(button:nth-child(6)) {
+    overflow: auto;
+    justify-content: start;
+  }
+  nav:has(button:nth-child(6)) button {
+    flex: none;
+    padding: 0 8px;
+  }
+  .spotlight h1 {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 600px) {
+  .spotlight h1 {
+    max-width: 64%;
+  }
+  .role-tag {
+    margin-top: 10px;
+  }
+  .directory .hash {
+    margin: 0;
+  }
+  .metrics button {
+    min-width: 0;
+  }
+}

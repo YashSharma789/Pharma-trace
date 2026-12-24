@@ -49,7 +49,7 @@ with sync_playwright() as pw:
 
     def go():
         p.goto('http://127.0.0.1:3000/')
-        text('Supply overview').wait_for()
+        text('My production').wait_for()
         p.evaluate('document.fonts.ready')
         snap(1)
         click('Register batch')
@@ -121,6 +121,7 @@ with sync_playwright() as pw:
         snap(16)
         click('Submit report')
         p.locator('dialog').wait_for(state='hidden')
+        switch('Registry admin')
         p.get_by_title('Reports and scan alerts').click()
         text('Reports & scan alerts').wait_for()
         snap(17)

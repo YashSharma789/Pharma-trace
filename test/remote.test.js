@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Contract, JsonRpcProvider } from 'ethers';
+import { Contract, JsonRpcProvider, Wallet } from 'ethers';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -52,7 +52,20 @@ test(
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(data),
       });
-    const get = async () => await (await fetch(root + '/api/state')).json();
+    let headers = {};
+    const get = async () => await (await fetch(root + '/api/state', { headers })).json();
+    async function login(account) {
+      const wallet = new Wallet(
+        rpcServer.provider.getInitialAccounts()[account.address.toLowerCase()].secretKey,
+      );
+      const { nonce, message } = await (
+        await post('challenge', { address: account.address })
+      ).json();
+      const signature = await wallet.signMessage(message);
+      const { key } = await (await post('login', { nonce, signature })).json();
+      assert.equal((await post('login', { nonce, signature })).status, 401);
+      headers = { Authorization: 'Bearer ' + key };
+    }
     const state = await get();
     assert.equal(state.local, false);
     assert.equal((await (await fetch(root + '/healthz')).json()).mode, 'network');
@@ -62,6 +75,9 @@ test(
     await (await c.enroll(maker.address, 1, 'Test Labs')).wait();
     await (await c.connect(maker).register('MED', 'Demo 5 mg', 1, 2400000000, 2)).wait();
     const id = 'MED-001';
+    assert.equal((await get()).events.length, 0);
+    await login(maker);
+    assert.equal((await get()).packs.length, 2);
     const event = (await get()).events[0];
     const proof = await (await fetch(root + '/api/proof/' + event.hash)).json();
     assert.equal(proof.signer, maker.address);
@@ -73,6 +89,8 @@ test(
       assert.equal(result.count, n);
       assert.equal(result.pack.holder, maker.address);
     }
+    assert.equal((await get()).alerts.length, 0);
+    await login(owner);
     assert.equal((await get()).alerts[0].kind, 'Frequent scans');
     assert.equal((await post('report', { id, kind: 'Damaged seal' })).status, 200);
     assert.equal((await post('report', { id, kind: 'free text' })).status, 400);

@@ -1,3 +1,5 @@
+import { workspace } from '../src/scope.js';
+let session = '';
 import React, {
   useState as use,
   useEffect as effect,
@@ -82,13 +84,18 @@ async function api(url, data) {
     data
       ? {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(session ? { Authorization: 'Bearer ' + session } : {}),
+          },
           body: JSON.stringify(data),
         }
-      : {},
+      : session
+        ? { headers: { Authorization: 'Bearer ' + session } }
+        : {},
   );
   const result = await response.json();
-  if (!response.ok) throw Error(result.error);
+  if (!response.ok) throw Object.assign(Error(result.error), { status: response.status });
   return result;
 }
 function App() {
@@ -102,6 +109,18 @@ function App() {
     [account, select] = use(''),
     [address, setAddress] = use('');
   const version = ref(0);
+  const generation = ref(0);
+  function disconnect() {
+    generation.current++;
+    version.current++;
+    if (session) api('logout', {}).catch(() => {});
+    session = '';
+    setAddress('');
+    set((old) => (old?.local ? old : old && workspace(old, null)));
+    go('Overview');
+    open(null);
+    toast('');
+  }
   async function refresh() {
     const v = ++version.current;
     try {
@@ -110,7 +129,12 @@ function App() {
         set(data);
         down(false);
       }
-    } catch {
+    } catch (e) {
+      if (v === version.current && e.status === 401) {
+        disconnect();
+        toast(e.message);
+        return;
+      }
       if (v === version.current) down(true);
     }
   }
@@ -123,10 +147,7 @@ function App() {
     };
     route();
     window.addEventListener('hashchange', route);
-    const changed = () => {
-      setAddress('');
-      open(null);
-    };
+    const changed = disconnect;
     window.ethereum?.on?.('accountsChanged', changed);
     window.ethereum?.on?.('chainChanged', changed);
     return () => {
@@ -173,7 +194,23 @@ function App() {
       if (Number((await provider.getNetwork()).chainId) !== state.chainId)
         throw Error('Switch wallet to chain ' + state.chainId);
       const signer = await provider.getSigner();
+      const g = ++generation.current;
+      const { nonce, message } = await api('challenge', { address: signer.address });
+      if (g !== generation.current) return;
+      toast('Sign the wallet message to open your dashboard.');
+      const signature = await signer.signMessage(message);
+      if (g !== generation.current) return;
+      const { key } = await api('login', { nonce, signature });
+      if (g !== generation.current) return;
+      session = key;
+      version.current++;
+      set(workspace(state, null));
       setAddress(signer.address);
+      go('Overview');
+      toast('Loading your workspace…');
+      await refresh();
+      if (g !== generation.current) return;
+      toast('');
       show(null);
     } catch (e) {
       toast(e.shortMessage || e.message);
@@ -181,6 +218,7 @@ function App() {
   }
   async function tx(method, args) {
     if (busy) return;
+    const epoch = generation.current;
     wait(true);
     error('');
     try {
@@ -196,7 +234,9 @@ function App() {
         const receipt = await (await c[method](...args)).wait();
         hash = receipt.hash;
       }
+      if (epoch !== generation.current) return;
       await refresh();
+      if (epoch !== generation.current) return;
       show(method === 'register' ? 'batch' : null, { id: args[0] });
       toast('Confirmed on chain · ' + short(hash));
     } catch (e) {
@@ -207,7 +247,7 @@ function App() {
   }
 
   const vals = {
-    ...state,
+    ...(local ? workspace(state, actor) : state),
     connect,
     actor,
     me,
@@ -233,8 +273,14 @@ function App() {
             <img src="/mark.svg" />
             PharmaTrace
           </button>
-          <nav>
-            {Object.entries(tabs).map(([t, I]) => (
+          <nav hidden={me.role < 0}>
+            {Object.entries(
+              me.role < 0
+                ? {}
+                : me.role === 0
+                  ? { Overview: LayoutDashboard, Participants: Building2, ...tabs }
+                  : tabs,
+            ).map(([t, I]) => (
               <button
                 key={t}
                 aria-current={tab === t ? 'page' : undefined}
@@ -247,14 +293,16 @@ function App() {
             ))}
           </nav>
           <div className="user">
-            <button
-              className="bare bell"
-              title="Reports and scan alerts"
-              onClick={() => show('alerts')}
-            >
-              <Bell />
-              {state.alerts.length > 0 && <i />}
-            </button>
+            {me.role === 0 && (
+              <button
+                className="bare bell"
+                title="Reports and scan alerts"
+                onClick={() => show('alerts')}
+              >
+                <Bell />
+                {state.alerts.length > 0 && <i />}
+              </button>
+            )}
             <button
               className="bare"
               onClick={() => (local || actor ? show('account') : connect())}
@@ -280,7 +328,7 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main className="wrap" data-role={me.role}>
         {offline && (
           <p className="warning">
             Ledger unavailable. Showing the last snapshot. <button onClick={refresh}>Retry</button>
@@ -298,7 +346,16 @@ function App() {
                   : 'Chain ' + state.chainId}{' '}
               <span>·</span> Block #{state.block}
             </div>
-            <h1>{tab === 'Overview' ? 'Supply overview' : tab}</h1>
+            {tab === 'Overview' && (
+              <div className="role-tag">{roles[me.role] || 'Public verification'}</div>
+            )}
+            <h1>
+              {tab === 'Overview'
+                ? ['Network overview', 'My production', 'Distribution hub', 'Pharmacy stock'][
+                    me.role
+                  ] || 'Verify a pack'
+                : tab}
+            </h1>
             {tab === 'Overview' && (
               <p className="intro">
                 {[
@@ -366,11 +423,12 @@ function App() {
             )}
           </div>
         </div>
-        {tab === 'Overview' && <Overview />}
-        {tab === 'Inventory' && <Inventory />}
-        {tab === 'Transfers' && <Transfers />}
-        {tab === 'Recalls' && <Recalls />}
-        {tab === 'Activity' && <Ledger />}
+        {tab === 'Overview' && (me.role < 0 ? <PublicHome /> : <Overview />)}
+        {tab === 'Participants' && me.role === 0 && <Directory />}
+        {me.role >= 0 && tab === 'Inventory' && <Inventory />}
+        {me.role >= 0 && tab === 'Transfers' && <Transfers />}
+        {me.role >= 0 && tab === 'Recalls' && <Recalls />}
+        {me.role >= 0 && tab === 'Activity' && <Ledger />}
         <footer>
           <span>
             PharmaTrace &nbsp; / &nbsp; {local ? 'Local demo' : 'Test deployment'} · Simulated
@@ -391,27 +449,34 @@ function App() {
                   ? 'Each account signs with its own local test wallet.'
                   : 'Switch accounts in your wallet, then reconnect.'}
               </p>
-              {orgs.map((o) => (
-                <button
-                  key={o.account}
-                  className="choice"
-                  disabled={!accounts?.includes(o.account)}
-                  onClick={() => {
-                    select(o.account);
-                    nav('Overview');
-                  }}
-                >
-                  <Building2 />
-                  <div className="grow">
-                    <strong>{o.org}</strong>
-                    <small>
-                      {roles[o.role]} · {short(o.account)}
-                    </small>
-                  </div>
-                  {actor === o.account && <Check />}
-                </button>
-              ))}
-              {!local && <button onClick={connect}>Reconnect</button>}
+              {orgs
+                .filter((o) => local || o.account === actor)
+                .map((o) => (
+                  <button
+                    key={o.account}
+                    className="choice"
+                    disabled={!accounts?.includes(o.account)}
+                    onClick={() => {
+                      select(o.account);
+                      nav('Overview');
+                    }}
+                  >
+                    <Building2 />
+                    <div className="grow">
+                      <strong>{o.org}</strong>
+                      <small>
+                        {roles[o.role]} · {short(o.account)}
+                      </small>
+                    </div>
+                    {actor === o.account && <Check />}
+                  </button>
+                ))}
+              {!local && (
+                <div className="row">
+                  <button onClick={connect}>Reconnect</button>
+                  <button onClick={disconnect}>Sign out</button>
+                </div>
+              )}
               {local && (
                 <p>
                   Available test address for enrollment
@@ -432,17 +497,21 @@ function App() {
                 Chain {state.chainId} · Block #{state.block}
               </p>
               <Hash value={state.address} />
-              <h3>Participants</h3>
-              {orgs.map((o) => (
-                <p key={o.account}>
-                  {o.org} · {roles[o.role]}
-                  <br />
-                  <code>{o.account}</code>
-                </p>
-              ))}
+              {me.role === 0 && (
+                <>
+                  <h3>Participants</h3>
+                  {orgs.map((o) => (
+                    <p key={o.account}>
+                      {o.org} · {roles[o.role]}
+                      <br />
+                      <code>{o.account}</code>
+                    </p>
+                  ))}
+                </>
+              )}
             </>
           )}
-          {modal.type === 'alerts' && (
+          {modal.type === 'alerts' && me.role === 0 && (
             <>
               <h2>Reports & scan alerts</h2>
               <p>Unconfirmed reports for review. No automatic recalls.</p>
@@ -659,6 +728,18 @@ function Guide() {
       () => nav('Recalls'),
     ],
   ];
+  if (me.role > 0)
+    steps[1] = [
+      ['', 'Create a batch', 'Forward stock', 'Receive stock'][me.role],
+      [
+        '',
+        'Register the batch, then open Labels to print one QR per pack.',
+        'Select packs you hold and choose an enrolled pharmacy.',
+        'Match the serials to the delivery before accepting them.',
+      ][me.role],
+      me.role === 1 ? 'Register batch' : 'Open shipments',
+      me.role === 1 ? () => show('register') : () => nav('Transfers'),
+    ];
   return (
     <section className="panel guide">
       <div className="bar">
@@ -685,11 +766,94 @@ function Guide() {
     </section>
   );
 }
+function PublicHome() {
+  const { show, connect, actor } = ctx();
+  return (
+    <section className="public-home">
+      {[
+        [
+          ScanLine,
+          'Find the pack ID',
+          'Scan the QR label, upload a photo or type the serial printed on the box.',
+          'Check a label',
+          () => show('verify'),
+        ],
+        [
+          ShieldCheck,
+          'Read the record',
+          'Check the expiry date, recall status and recorded handovers. A copied label can still match a real record.',
+          'Report a concern',
+          () => show('verify'),
+        ],
+        [
+          Wallet,
+          'Organization access',
+          'Enrolled staff can sign a message with their assigned wallet to open their workspace.',
+          actor ? 'Switch account' : 'Staff sign-in',
+          actor ? () => show('account') : connect,
+        ],
+      ].map(([Icon, title, copy, label, action], i) => (
+        <button className="public-card" key={title} onClick={action}>
+          <Icon />
+          <h2>{title}</h2>
+          <p>
+            {copy}
+            {i === 1 ? ' Verify the ID first, then choose Report issue.' : ''}
+          </p>
+          <strong>
+            {label} <ArrowRight />
+          </strong>
+        </button>
+      ))}
+    </section>
+  );
+}
+function Directory() {
+  const { orgs } = ctx();
+  const [q, set] = use('');
+  const list = orgs.filter((o) =>
+    (o.org + ' ' + roles[o.role] + ' ' + o.account).toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  return (
+    <section className="panel">
+      <div className="bar">
+        <h2>Participant directory</h2>
+        <small>{list.length} accounts</small>
+      </div>
+      <div className="tools">
+        <input
+          placeholder="Search by organization, role or address"
+          aria-label="Search participants"
+          value={q}
+          onChange={(e) => set(e.target.value)}
+        />
+      </div>
+      {list.map((o) => (
+        <div key={o.account} className="directory">
+          <Building2 />
+          <div>
+            <strong>{o.org}</strong>
+            <small>{roles[o.role]}</small>
+          </div>
+          <Hash value={o.account} />
+        </div>
+      ))}
+      {!list.length && <Empty>No matching participants.</Empty>}
+    </section>
+  );
+}
 function Overview() {
-  const { batches, packs, events, nav, actor } = ctx();
+  const { batches, packs, events, nav, actor, me, orgs } = ctx();
   const stats = [
-    ['Total batches', batches.length, Boxes, 'Inventory'],
-    ['Serialized packs', packs.length, Package, 'Inventory'],
+    me.role === 0
+      ? ['Participants', orgs.length, Building2, 'Participants']
+      : [me.role === 1 ? 'My batches' : 'Stock & arrivals', batches.length, Boxes, 'Inventory'],
+    [
+      me.role >= 2 ? 'Packs on hand' : 'Serialized packs',
+      me.role >= 2 ? packs.filter((p) => p.holder === actor).length : packs.length,
+      Package,
+      'Inventory',
+    ],
     [
       'Pending transfers',
       by(
@@ -719,10 +883,10 @@ function Overview() {
       </div>
       <div className="columns">
         <div className="stack">
-          <Inventory compact />
+          {me.role === 0 ? <Directory /> : <Inventory compact />}
           <section className="panel">
             <div className="bar">
-              <h2>Custody distribution</h2>
+              <h2>{me.role >= 2 ? 'Stock and incoming packs' : 'Custody distribution'}</h2>
               <span className="muted">{packs.length} packs</span>
             </div>
             {packs.length ? (
@@ -1178,10 +1342,12 @@ function Batch() {
             Recall batch
           </button>
         )}
-        <button onClick={() => show('qr', { id: list[0].id, all: true })}>
-          <Printer />
-          Labels
-        </button>
+        {me.role === 1 && (
+          <button onClick={() => show('qr', { id: list[0].id, all: true })}>
+            <Printer />
+            Labels
+          </button>
+        )}
       </div>
       <h3>Serialized packs · {list.length}</h3>
       {list.map((p) => (
@@ -1193,9 +1359,11 @@ function Batch() {
               {p.pending ? ' → ' + name(p.pending) : ''}
             </small>
           </div>
-          <button title="QR label" onClick={() => show('qr', { id: p.id })}>
-            <QrCode />
-          </button>
+          {me.role === 1 && (
+            <button title="QR label" onClick={() => show('qr', { id: p.id })}>
+              <QrCode />
+            </button>
+          )}
           <button onClick={() => show('verify', { id: p.id })}>Verify</button>
         </div>
       ))}
@@ -1487,7 +1655,7 @@ function CameraScan({ scan, stop }) {
   );
 }
 function Verify() {
-  const { modal, name, show, refresh, local } = ctx(),
+  const { modal, name: fallback, show, refresh, local } = ctx(),
     [id, set] = use(modal.prefill || modal.id || ''),
     [camera, cam] = use(false),
     [warning, warn] = use(''),
@@ -1518,18 +1686,20 @@ function Verify() {
   effect(() => {
     if (modal.id) scan(modal.id);
   }, []);
+  const name = (a) => result?.names?.[a] || fallback(a);
   const p = result?.pack;
   const current = packs.find((x) => x.id === id);
   const outdated =
     offline ||
     (result &&
       block > result.block &&
-      (!!current !== !!p ||
-        current?.holder !== p?.holder ||
-        current?.pending !== p?.pending ||
-        (p &&
-          (batch(p.batch)?.recalled !== p.recalled ||
-            (!p.expired && p.until * 1000 <= Date.now())))));
+      (!current
+        ? false
+        : current?.holder !== p?.holder ||
+          current?.pending !== p?.pending ||
+          (p &&
+            (batch(p.batch)?.recalled !== p.recalled ||
+              (!p.expired && p.until * 1000 <= Date.now())))));
   const issue = !p || p.recalled || p.expired || outdated;
   return (
     <>
@@ -1613,7 +1783,7 @@ function Verify() {
             {issue ? <AlertTriangle /> : <ShieldCheck />}
             <b>
               {outdated
-                ? 'Record changed or offline · check again'
+                ? 'Check again for the latest record'
                 : !p
                   ? 'Unknown identifier'
                   : p.recalled
@@ -1626,7 +1796,7 @@ function Verify() {
             </b>
           </div>
           <strong>
-            {id} · Block #{result.block}
+            {id} · Checked at block #{result.block}
           </strong>
           {p ? (
             <>
@@ -1700,7 +1870,7 @@ function Report() {
   return (
     <>
       <h2>Report an issue</h2>
-      <p>{id} · This report is visible in the demo alert list.</p>
+      <p>{id} · The registry admin can review this report.</p>
       <Form
         label="Submit report"
         onSubmit={async (f) => {

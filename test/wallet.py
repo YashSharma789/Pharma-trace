@@ -24,7 +24,10 @@ def ready(url):
 def request(payload):
     if payload['method']=='eth_requestAccounts':
         payload['method']='eth_accounts'
-    if payload['method'] not in ['eth_accounts','eth_blockNumber','eth_sendTransaction','eth_estimateGas','eth_getTransactionReceipt','eth_getTransactionByHash','eth_getCode','eth_chainId','eth_getBalance','eth_call','eth_getBlockByNumber','eth_getTransactionCount','eth_gasPrice','eth_maxPriorityFeePerGas']:
+    if payload['method']=='personal_sign':
+        payload['method']='eth_sign'
+        payload['params']=payload['params'][::-1]
+    if payload['method'] not in ['eth_sign','eth_accounts','eth_blockNumber','eth_sendTransaction','eth_estimateGas','eth_getTransactionReceipt','eth_getTransactionByHash','eth_getCode','eth_chainId','eth_getBalance','eth_call','eth_getBlockByNumber','eth_getTransactionCount','eth_gasPrice','eth_maxPriorityFeePerGas']:
         raise ValueError(payload['method'])
     req=urllib.request.Request('http://127.0.0.1:38601',data=json.dumps(dict(payload,jsonrpc='2.0',id=1)).encode(),headers={'Content-Type':'application/json'})
     response=json.load(urllib.request.urlopen(req))
