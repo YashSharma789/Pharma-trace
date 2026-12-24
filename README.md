@@ -7,6 +7,12 @@ See [the launch checklist](docs/LAUNCH.md) for browser-wallet deployment, receip
 This is a working hackathon prototype using fictional medicines. The local experience includes five seeded batches, 104 packs, two open shipments, one recall and separate test signers. The embedded EVM executes the same Solidity contract as the network deployment. Every new installation gets new test keys and transaction hashes.
 
 
+## Problem statement
+
+Medicine supply chains involve manufacturers, distributors and pharmacies that maintain separate records of shipments and receipts. When a batch is recalled, tracing individual packs and identifying their last recorded holders can take time. Consumers also have limited access to batch history and recall information.
+
+PharmaTrace addresses this gap by recording serialized packs and signed handovers on a blockchain. Role-based dashboards help participants manage their own stock, while public QR verification shows the recorded status of a pack. A matching QR record cannot establish the physical contents or authenticity of a package.
+
 ## Start on Windows
 
 1. Clone the repository or extract the downloaded ZIP completely. Open the folder containing this README and package.json.
