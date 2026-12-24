@@ -20,7 +20,7 @@ npm.cmd start
 
 On macOS or Linux use `npm ci` and `npm start`. The first install needs internet. The local app then needs no RPC account, wallet extension, API key or paid service. Allow time for the initial deployment and seeding. The local chain may print a µWS compatibility warning before using the JavaScript fallback. A Node SQLite experimental notice can also appear.
 
-Start in the **MediSure Labs** account. Click the avatar at the top right to switch organizations. The bell opens scan alerts. Overview and Inventory show the entire network, while action buttons reflect the selected wallet.
+Start in the **MediSure Labs** account. Click the avatar at the top right to switch organizations. The bell opens scan alerts. Each dashboard shows records relevant to the selected role. The administrator can view the network and enroll participants.
 
 | Try this in Scan or enter ID | Expected result in a fresh demo |
 | --- | --- |
@@ -31,6 +31,18 @@ Start in the **MediSure Labs** account. Click the avatar at the top right to swi
 | Check the same registered ID four times in ten minutes | Review warning for frequent scans |
 
 All sample names and dates are illustrative. Expiries are calculated when the demo is seeded. QR codes point to the installation that generated them. For a single laptop, download the PNG from a pack and use **Upload QR** in the same browser origin. A phone cannot reach another computer via its loopback address. A shared phone demonstration requires an HTTPS deployment. Camera access requires permission and a secure browser context.
+
+## Use the hosted Sepolia app
+
+Open [PharmaTrace](https://pharmatrace-pfzo.onrender.com). The public page supports pack verification without a wallet.
+
+1. Install MetaMask from its official website and select Ethereum Sepolia (chain ID 11155111).
+2. Select your enrolled test wallet, click **Connect wallet**, and sign the readable PharmaTrace login message. Signing in costs no gas.
+3. As administrator, open **Enroll participant** and enter each organization's public wallet address and role. Enrollment is permanent for this contract. Each enrollment requires a Sepolia transaction.
+4. Switch accounts in MetaMask and reconnect. The manufacturer can register batches and offer packs. The distributor accepts and offers packs to a pharmacy. The pharmacy confirms receipt.
+5. Use **Scan or enter ID** to check a pack. The manufacturer can recall its own batch. Verify the same ID again to see the updated status.
+
+Each account that submits transactions needs free Sepolia test ETH from a faucet. Faucet eligibility varies. Do not send real ETH or share private keys. The hosted contract persists across sessions, so choose a new batch ID for each demonstration. Blockchain records are public.
 
 ## Reproduce the demonstration
 
