@@ -53,6 +53,7 @@ All sample names and dates are illustrative. Expiries are calculated when the de
 
 Edits to the web UI require restarting `npm start` to rebuild. If the contract changes, deploy afresh and use a new data directory. The test keys, chain database and alert database live under **.data**. Keep the folder private. Avoid sharing even test mnemonics. For another fresh run in PowerShell, stop the app, run `$env:DATA_DIR=".data/second-run"`, then `npm.cmd start`. Use a different folder instead of deleting prior work. Set PORT if 3000 is busy.
 
+
 ## Verification
 
 - `npm run build` bundles the UI and local fonts. Solidity is compiled when the app or tests run.
