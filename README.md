@@ -7,6 +7,7 @@ See [the launch checklist](docs/LAUNCH.md) for browser-wallet deployment, receip
 This is a working hackathon prototype using fictional medicines. The local experience includes five seeded batches, 104 packs, two open shipments, one recall and separate test signers. The embedded EVM executes the same Solidity contract as the network deployment. Every new installation gets new test keys and transaction hashes.
 
 
+
 ## Problem statement
 
 Medicine supply chains involve manufacturers, distributors and pharmacies that maintain separate records of shipments and receipts. When a batch is recalled, tracing individual packs and identifying their last recorded holders can take time. Consumers also have limited access to batch history and recall information.
